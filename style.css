@@ -1,5 +1,5 @@
 
-/* Centriranje igre u prozoru i tamna pozadina stranice oko crnog terena. */
+/* Centriranje igre u prozoru i tamna pozadina stranice oko crnog canvasa. */
 body {
     margin: 0;
     min-height: 100vh;

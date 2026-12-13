@@ -51,25 +51,23 @@ const BRICK_WIDTH = (
 
 // Tolerancija pri usporedbi udjela puta do sudara po x i y; nije vrijeme u sekundama.
 const BRICK_CORNER_TIME = 0.00001;
-/* Pri udaru u kut cigle brzina se mijenja; odabran je faktor 1.01. */
+/* Pri udaru u kut cigle brzina se mijenja; faktor 1.01. */
 const BRICK_CORNER_HIT_SPEED_UP = 1.01;
 
 // Dodatno ubrzanje radi igrivosti: svakih 10 cigli brzina raste za 5 posto.
 const BRICKS_PER_SPEED_UP = 10;
 const SCORE_SPEED_UP_FACTOR = 1.05;
 
-// Sidriste naslova je u sredini Canvasa, a podnaslov ima istu x koordinatu.
 const titleX = canvas.width / 2;
 const titleY = canvas.height / 2;
 const subtitleX = titleX;
 
-// Stanje igre i vrijeme prethodnog kadra za racunanje proteklog vremena.
+// Strukture potrebne za implementaciju igre. Game pamti stanje igre, keys stanje tipki za kontroliranje palice
 const game = {
     state: "start",
     previousTime: null
 };
 
-// Pamtimo drzi li se lijeva ili desna strelica izmedu keydown i keyup dogadaja.
 const keys = {
     left: false,
     right: false
@@ -86,7 +84,7 @@ const paddle = {
 };
 
 /* Loptica je mali kvadrat; boja se postavlja pri crtanju. */
-// Objekt cuva polozaj, dimenzije i x/y komponente brzine. Pocetni smjer postavlja resetRound.
+// Objekt cuva polozaj, dimenzije i x/y komponente brzine. Pocetni smjer 45 stupnjeva lijevo/desno u resetRound
 const ball = {
     x: 0,
     y: 0,
@@ -96,7 +94,6 @@ const ball = {
     velocityY: BALL_INITIAL_SPEED/squareRootOfTwo
 };
 
-// Trenutni broj bodova i najbolji rezultat; restart mijenja samo trenutni broj bodova.
 const score = {
     current: 0,
     best: 0
@@ -105,7 +102,6 @@ const score = {
 // Polje objekata cigli; active odreduje treba li ciglu crtati i provjeravati njezine sudare.
 const bricks = [];
 
-// Stvaramo novu mrezu cigli na pocetku svake partije.
 function createBricks() {
     // Brisemo prethodnu mrezu kako restart ne bi dodao jos 50 cigli.
     bricks.length = 0;
@@ -138,13 +134,11 @@ function checkTextGap(titleY, subtitleY, titleMetrics, subtitleMetrics) {
     console.log("Razmak izmedu tekstova:", textGap, "px");
 }
 
-/* Svi objekti iscrtavaju se Canvas API-jem i imaju sjencanje rubova za 3D dojam. */
-// x/y su gornji lijevi kut, width/height dimenzije, color osnovna boja, a edgeWidth sirina ruba.
+/* Svi objekti iscrtavaju se Canvasom i imaju sjencanje rubova za 3D dojam. */
 function draw3DRect (x, y, width, height, color, edgeWidth) {
-    // save/restore cuvaju prethodne postavke crtanja kako ova funkcija ne bi utjecala na ostale.
+
     ctx.save();
 
-    // Osnovni pravokutnik, svijetli gornji/lijevi rub i tamni donji/desni rub.
     ctx.fillStyle = color;
     ctx.fillRect(x, y, width, height);
 
@@ -165,7 +159,6 @@ Ispod je bijeli bold italic podnaslov 18 px, vodoravno centriran, uz razmak 10 p
 */
 function drawStartScreen() {
 
-    // Poravnanja se odnose na sidriste fillTexta, a ne na CSS izgled stranice.
     ctx.save();
     ctx.fillStyle = "white";
     ctx.font = "bold 36px Helvetica";
@@ -185,34 +178,34 @@ function drawStartScreen() {
 
     const subtitleMetrics = ctx.measureText("Press SPACE to begin");
 
-    // Donji rub naslova + zadani razmak + visina podnaslova iznad njegova sidrista.
+    // Donji rub naslova + zadani razmak + visina podnaslova
     const subtitleY = titleY + titleMetrics.actualBoundingBoxDescent
     + TEXT_GAP + subtitleMetrics.actualBoundingBoxAscent;
 
     ctx.fillText("Press SPACE to begin", subtitleX, subtitleY);
     ctx.restore();
 
-    // Provjeravamo dobiveni razmak; taj ispis ne utjece na igru.
+    // Provjerava razmak
     checkTextGap(titleY, subtitleY, titleMetrics, subtitleMetrics);
 }
 
-// Crtamo svijetlosivu palicu na njezinu trenutnom polozaju, s rubom od 2 px.
+// Crtamo svijetlosivu palicu na njezinu trenutnom polozaju, s rubom od 2 px
 function drawPaddle() {
     draw3DRect(paddle.x, paddle.y, paddle.width, paddle.height, "lightgray", 2);
 }
 
-// Crtamo bijelu kvadratnu lopticu, s rubom od 1 px.
+// Crtamo bijelu kvadratnu lopticu
 function drawBall(){
     draw3DRect(ball.x, ball.y, ball.width, ball.height, "white", 1);
 }
 
-// Prolazimo poljem i crtamo samo aktivne cigle u boji njihova reda.
+// Prolazimo poljem i crtamo samo aktivne cigle
 function drawBricks() {
     for (const brick of bricks) {
         if (brick.active) {
             ctx.fillStyle = brick.color;
 
-            // Ista funkcija za 3D pravokutnik koristi se i za palicu i lopticu.
+            // Ista funkcija za 3D pravokutnik za sve objekte
             draw3DRect(brick.x, brick.y, brick.width, brick.height, brick.color, 2);
         }
     }
@@ -238,11 +231,11 @@ function drawScore() {
     ctx.restore();
 }
 
-// Nakon kraja partije biramo poruku prema tome jesu li unistene sve cigle.
+// Nakon kraja igre bira se poruka prema ishodu igre
 function drawEndScreen() {
     let titleMetrics = null;
 
-    // Pobjedu razlikujemo po broju bodova; oba naslova crtamo na sredini terena.
+    // Pobjedu razlikujemo po broju bodova; oba naslova crtamo na sredini
     if (score.current === BRICK_COUNT) {
         ctx.save();
         ctx.fillStyle = "green";
@@ -274,7 +267,6 @@ function drawEndScreen() {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    // Dodatni podnaslov za restart koristi iste mjere i razmak kao pocetni ekran.
     const subtitleMetrics = ctx.measureText("Press SPACE to restart");
 
     const subtitleY = titleY + titleMetrics.actualBoundingBoxDescent
@@ -283,14 +275,14 @@ function drawEndScreen() {
     ctx.fillText("Press SPACE to restart", subtitleX, subtitleY);
     ctx.restore();
 
-    // I za zavrsni ekran ispisujemo provjeru razmaka naslov/podnaslov.
+    //
     checkTextGap(titleY, subtitleY, titleMetrics, subtitleMetrics);
 }
 
 // Loptica se odbija od lijevog, desnog i gornjeg ruba promjenom odgovarajuce komponente brzine.
 function handleWallCollisions(){
     // Smjer brzine sprjecava ponovno odbijanje dok loptica vec ide od zida.
-    // Polozaj vracamo tocno na rub da loptica ne ostane izvan terena.
+    // Polozaj vracamo tocno na rub da loptica ne ostane izvan canvasa
     if (ball.x <= 0 && ball.velocityX < 0) {
         ball.x = 0;
         ball.velocityX = -ball.velocityX;
@@ -307,15 +299,14 @@ function handleWallCollisions(){
     }
 }
 
-// previousBottom je donji rub loptice prije pomicanja u ovom kadru.
+// previousBottom je donji rub loptice prije pomicanja u ovom koraku animacije
 function handlePaddleCollision(previousBottom) {
     // Treba postojati vodoravno preklapanje i prijelaz preko vrha palice odozgo.
     const horizontalOverlap = (ball.x < paddle.x + paddle.width) && (ball.x + ball.width > paddle.x);
     const crossedPaddle = previousBottom <= paddle.y && ball.y + ball.height >= paddle.y;
 
-    // Provjeravamo i ide li loptica prema dolje kako ne bi odbila pri odlasku od palice.
     if (horizontalOverlap && crossedPaddle && ball.velocityY > 0) {
-        // Udaljenost sredine loptice od sredine palice odreduje lijevi/desni smjer odbijanja.
+        // Udaljenost sredine loptice od sredine palice odreduje lijevi/desni smjer odbijanja i kut odbijanja tj jacinu kuta
         const ballCenterX = ball.x + ball.width / 2;
         const paddleCenterX = paddle.x + paddle.width / 2;
         const hitOffset = ballCenterX - paddleCenterX;
@@ -323,12 +314,12 @@ function handlePaddleCollision(previousBottom) {
         const rawRelativeHit = hitOffset / (paddle.width / 2);
         console.log("Relative hit:", rawRelativeHit);
 
-        // Ogranicavamo relativni pogodak na -1 do 1 i vracamo lopticu iznad palice.
+        // Relativni pogodak ogranicen na -1 do 1 
         const relativeHit = Math.max(-1, Math.min(1, rawRelativeHit));
 
         ball.y = paddle.y - ball.height; 
 
-        // hypot racuna ukupnu brzinu iz x i y komponenti kako je odbijanjem ne bismo promijenili.
+        // hypot racuna ukupnu brzinu iz x i y komponenti pa da se ne promijeni nakon odbijanja
         const speed = Math.hypot(ball.velocityX, ball.velocityY);
 
         ball.velocityX = relativeHit * speed * PADDLE_MAX_HORIZONTAL_RATIO;
@@ -337,9 +328,9 @@ function handlePaddleCollision(previousBottom) {
     }
 }
 
-// Prethodni polozaj usporedujemo s novim da odredimo stranu ulaska u ciglu.
+// Usporedujemo ovaj korak animacije s posljednjim kako bi odredili kada je loptica "usla" u ciglu
 function handleBricksCollision(previousBottom, previousLeft) {
-    // Iz prethodnog donjeg ruba dobijemo gornji rub, a zatim pomak po objema osima.
+    // Iz prethodnog donjeg ruba dobijemo gornji rub
     const previousTop = previousBottom - ball.height;
     const moveX = ball.x - previousLeft;
     const moveY = ball.y - previousTop;
@@ -356,7 +347,7 @@ function handleBricksCollision(previousBottom, previousLeft) {
             const hitFromAbove =  previousBottom <= brick.y && moveY > 0;
             const hitFromBelow = previousTop >= brick.y + brick.height && moveY < 0;
 
-            // Udjeli pomaka do dodira po x i y; -1 znaci da na toj osi nema takvog ulaska.
+            // Udjeli pomaka do dodira po x i y; -1 znaci da na toj osi nema sudara
             let entryX = -1;
             let entryY = -1;
 
@@ -366,23 +357,22 @@ function handleBricksCollision(previousBottom, previousLeft) {
                 entryX = (brick.x + brick.width - previousLeft) / moveX;
             } 
             
-            // Osi provjeravamo neovisno jer kod prilaska kutu mogu postojati oba ulaska.
+            // Osi provjeravamo neovisno jer kod prilaska cigli mogu postojati oba ulaska
             if (hitFromAbove) {
                 entryY = (brick.y - previousBottom) / moveY;
             } else if (hitFromBelow) {
                 entryY = (brick.y + brick.height - previousTop) / moveY;
             }
 
-            // Sudar obradujemo kad na novom polozaju postoji preklapanje i poznata strana dolaska.
+            // Sudar obradujemo kad na novom polozaju postoji preklapanje i strana dolaska
             if (overlapX && overlapY && (hitFromLeft || hitFromRight || hitFromAbove || hitFromBelow)) {
 
-                // Jednaki udjeli znace kut; inace kasniji ulazak odreduje plohu o koju se odbijamo.
+                // Detektiramo kut tako sto je priblizno jednak udio ulaska po x i po y osi u ciglu (apsolutna vrijednost)
                 const isCornerHit = Math.abs(entryX - entryY) <= BRICK_CORNER_TIME;
 
                 const reflectX = isCornerHit || entryX > entryY;
                 const reflectY = isCornerHit || entryY > entryX;
 
-                // Vracamo lopticu uz bocnu plohu i mijenjamo predznak vodoravne brzine.
                 if (reflectX) {
                     if (hitFromLeft) {
                         ball.x = brick.x - ball.width;
@@ -393,7 +383,7 @@ function handleBricksCollision(previousBottom, previousLeft) {
                     ball.velocityX = - ball.velocityX;
                 }
 
-                // Vracamo je iznad/ispod cigle i mijenjamo predznak okomite brzine.
+                // Loptica se vrati iznad/ispod cigle i mijenjamo predznak okomite brzine
                 if (reflectY) {
                     if (hitFromAbove) {
                         ball.y = brick.y - ball.height;
@@ -404,20 +394,18 @@ function handleBricksCollision(previousBottom, previousLeft) {
                     ball.velocityY = -ball.velocityY;
                 }
 
-                // Nakon odbijanja od kuta jednako skaliramo obje komponente za povecanje ukupne brzine.
+                // Nakon odbijanja od kuta povecava brzinu za minimalnih 1.01 faktor
                 if (isCornerHit) {
                     ball.velocityX *= BRICK_CORNER_HIT_SPEED_UP;
                     ball.velocityY *= BRICK_CORNER_HIT_SPEED_UP;
                 } 
 
                 
-                /* Pogodena cigla nestaje iz igre i donosi tocno 1 bod. */
+                // Pogodena cigla nestaje iz igre i povecava jedan bod
                 brick.active = false;
-
-                //implementiranje bodovanja i update najveceg broja bodovad
                 score.current += 1;
 
-                // Ostatak dijeljenja 0 oznacava svaki deseti pogodak; obje komponente skaliramo jednako.
+                // Ostatak dijeljenja 0 oznacava svaki deseti pogodak
                 if (score.current % BRICKS_PER_SPEED_UP === 0) {
                     ball.velocityX *= SCORE_SPEED_UP_FACTOR;
                     ball.velocityY *= SCORE_SPEED_UP_FACTOR;
@@ -426,28 +414,28 @@ function handleBricksCollision(previousBottom, previousLeft) {
                 if (score.current > score.best) {
                     score.best = score.current;
 
-                    // Novi rekord odmah spremamo da ostane i nakon osvjezavanja stranice.
                     saveBestScore();
                 }
 
-                // Nakon svih 50 cigli prelazimo na zavrsni prikaz pobjede.
+                // Nakon sto je pogodeno 50 cigli ---> pobjeda
                 if (score.current === BRICK_COUNT) {
                     game.state = "end";
                 }
 
-                // Jednim pozivom obradujemo jednu ciglu, bez visestrukog odbijanja u istoj petlji.
+                // return moguc jer u jednom koraku animacije mozemo pogoditi maksimalno jednu ciglu
+                // ako smo ju pronasli to je to ne treba dalje traziti sudare.
                 return;
             }
         }
     }
 }
 
-// Brisemo stari kadar i prema stanju igre crtamo teren ili zavrsni ekran.
+// Brisemo stari kadar i prema stanju igre crtamo canvas ili potreban prikaz
 function renderGame() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if(game.state === "playing") {
 
-        // Pozivi crtaju objekte na novim koordinatama i zatim rezultat.
+        // Ako igramo crtamo sljedece objekte
         drawPaddle();
         drawBall();
         drawBricks();
@@ -455,12 +443,12 @@ function renderGame() {
 
     } else if (game.state === "end") {
 
-        // Zavrsni prikaz zamjenjuje teren nakon pobjede ili poraza.
+        // Zavrsni prikaz zamjenjuje igru sa prikazima pobjede ili poraza
         drawEndScreen();
 
     }
 }
-
+// UPDATE OBJEKATA za svaki animacijski korak
 // deltaTime je proteklo vrijeme u sekundama; pomak je brzina puta vrijeme.
 function updatePaddle(deltaTime) {
     if (keys.left) {
@@ -481,7 +469,6 @@ function updatePaddle(deltaTime) {
     }
 }
 
-// Svaki animacijski korak pomicemo lopticu i provjeravamo sudare te izlazak s terena.
 function updateBall(deltaTime) {
     // Spremamo rubove prije pomicanja za provjere palice i cigli.
     const previousBottom = ball.y + ball.height;
@@ -510,19 +497,18 @@ function loadBestScore(){
         return;
     }
 
-    // Pretvaramo tekst u broj i prihvacamo samo vrijednost unutar moguceg raspona bodova.
     const parsedScore = Number(storedScore);
     if ( parsedScore >= 0 && parsedScore <= BRICK_COUNT) {
             score.best = parsedScore;
         }
 }
 
-// localStorage cuva tekst, pa rekord pretvaramo u string prije spremanja.
+// localStorage cuva tekst, pa rekord u string 
 function saveBestScore(){
     localStorage.setItem(BEST_SCORE_KEY, String(score.best));
 }
 
-// Pripremamo pocetne polozaje, tipke, brzinu, bodove i cigle nove partije; rekord ostaje.
+// Pocetne postavke objekata prije pocetka nove partije; rekord ostaje.
 function resetRound() {
     paddle.x = (canvas.width - paddle.width) / 2;
     paddle.y = canvas.height - PADDLE_OFFSET - paddle.height / 2;
@@ -534,26 +520,25 @@ function resetRound() {
     keys.right = false;
 
     /* Pocetni smjer nasumicno je lijevo-gore ili desno-gore pod kutom od 45 stupnjeva. */
-    // random daje broj od 0 do manje od 1; pola raspona bira negativnu x brzinu.
+    // random daje broj od 0 do manje od 1; manje od 0.5 bira negativnu brzinu po x-u tj loptica ide gore lijevo
     ball.velocityX = BALL_INITIAL_SPEED / squareRootOfTwo;
     if (Math.random() < 0.5) {
         ball.velocityX = -ball.velocityX;
     }
-    ball.velocityY = -BALL_INITIAL_SPEED / squareRootOfTwo;
+    ball.velocityY = -BALL_INITIAL_SPEED / squareRootOfTwo;   //Negativno uvijek po y jer je canvas obrnut tj ako ide prema gore - y pada
 
     score.current = 0;
 
-    // Poziv stvara novih 50 aktivnih cigli za ovu partiju.
+    // Poziv stvara novih 50 aktivnih cigli
     createBricks();
 }
 
-// SPACE pokrece prvu ili novu partiju; ako igra vec traje, ne stvaramo jos jednu animacijsku petlju.
+// SPACE pokrece prvu ili novu partiju iz zavrsnog stanja igre ako igra vec traje "playing" to ne radi pa sam stavio ovu pocetnu provjeru
 function startGame() {
     if (game.state === "playing") {
         return;
     }
 
-    // Resetiramo partiju i vrijeme kadra kako stanka na zavrsnom ekranu ne bi postala veliki pomak.
     resetRound();
     game.state = "playing";
     game.previousTime = null;
@@ -562,7 +547,7 @@ function startGame() {
     requestAnimationFrame(animate);
 }
 
-// timestamp preglednik predaje u milisekundama pri pozivu zakazanom requestAnimationFrameom.
+// timestamp preglednik daje u milisekundama
 function animate(timestamp) {
     if (game.state !== "playing") {
         return;
@@ -570,24 +555,24 @@ function animate(timestamp) {
 
     let deltaTime = 0;
 
-    // U prvom kadru pomak je 0; dalje razliku vremena pretvaramo iz milisekundi u sekunde.
+    //pretvorba iz milisekundi u sekunde
     if (game.previousTime !== null) {
         deltaTime = (timestamp - game.previousTime) / 1000;
     }
 
     game.previousTime = timestamp;
 
-    // Ogranicenje smanjuje velike skokove nakon zastoja ili povratka na karticu.
+    // Ogranicenje smanjuje velike skokove u animacij
     if (deltaTime > MAX_DELTA_TIME) {
         deltaTime = MAX_DELTA_TIME;
     }
 
-    // Prvo azuriramo polozaje i sudare, pa jednim crtanjem prikazemo novo stanje.
+    // Azuriranje polozaja objekata pa detekcija sudara u update ball... zatim crtanje kada saberemo sve informacije
     updatePaddle(deltaTime);
     updateBall(deltaTime);
     renderGame();
 
-    // Sljedeci kadar zakazujemo samo dok igra traje; time petlja staje nakon kraja partije.
+    //ako se promjeni stanje igre u end ne zakaze se sljedeci korak animacije
     if (game.state === "playing") {
         requestAnimationFrame(animate);
     }
@@ -596,12 +581,12 @@ function animate(timestamp) {
 // Jedna funkcija obraduje pritisak i otpustanje tipki prema event.code i event.type.
 function handleKey(event) {
 
-    // Pokrecemo igru jednim pritiskom SPACE-a; ignoriramo ponavljanja dok se tipka drzi.
+    // Pokretanje igre jednim pritiskom SPACE-a; ignoriramo ponavljanja ako se tipka drzi
     if (event.code === "Space" && event.type === "keydown" && !event.repeat) {
         startGame();
     }
 
-    // Strelice samo mijenjaju zapamceno stanje; stvarni pomak racuna updatePaddle u svakom kadru.
+    // Strelice samo mijenjaju zapamceno stanje; stvarni pomak racuna updatePaddle u svakom kadru sa deltaTime izmedu animacijskih koraka
     if (event.code === "ArrowRight" && event.type === "keydown") {
         keys.right = true;
     }
@@ -619,11 +604,11 @@ function handleKey(event) {
     }
 }
 
-// Registriramo istu funkciju za pritisak i otpustanje tipke; preglednik joj predaje dogadaj.
+// dodajemo eventListenere za tipke iz handleKey - a on hendla samo trazene tipke koje su nama potrebne... sve ostale se ignoriraju
 window.addEventListener("keydown", handleKey);
 window.addEventListener("keyup", handleKey);
 
-// Nakon ucitavanja skripte citamo rekord i crtamo pocetni ekran s bodovima; partija jos ne traje.
+// Nakon ucitavanja skripte cita se rekord i crta pocetni ekran s bodovima
 loadBestScore();
 drawStartScreen();
 drawScore();
